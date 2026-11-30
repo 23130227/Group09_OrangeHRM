@@ -1,0 +1,75 @@
+{
+  "member": {
+    "studentId": "23130227",
+    "fullName": "Luu Quoc Phap",
+    "module": "PIM",
+    "functions": [
+      "List Employees",
+      "Add Employee",
+      "Amend Employee Personal Details"
+    ]
+  },
+  "environment": {
+    "baseUrl": "https://opensource-demo.orangehrmlive.com",
+    "defaultUsername": "Admin",
+    "note": "Credentials can be overridden via ORANGEHRM_USERNAME and ORANGEHRM_PASSWORD env vars."
+  },
+  "listEmployees": {
+    "nonExistentEmployeeName": "ZZZ_NO_SUCH_NAME_99999",
+    "nonExistentEmployeeId": "ZZZ_999999",
+    "sqlInjectionPayload": "' OR '1'='1",
+    "xssPayload": "<script>alert(1)</script>",
+    "wildcardInputs": ["%", "_"],
+    "includeOptions": [
+      "Current Employees Only",
+      "Current and Past Employees",
+      "Past Employees Only"
+    ]
+  },
+  "addEmployee": {
+    "validEmployee": {
+      "firstName": "John",
+      "middleName": "Michael",
+      "lastName": "Doe"
+    },
+    "boundaryValues": {
+      "nameMaxLength": 30,
+      "nameOverMaxLength": 31,
+      "employeeIdMaxLength": 10,
+      "employeeIdOverMaxLength": 11,
+      "usernameMinLength": 5,
+      "usernameMaxLength": 40,
+      "passwordMinLength": 7,
+      "passwordMaxLength": 64,
+      "profilePictureMaxSizeBytes": 1048576
+    },
+    "invalidInputs": {
+      "zeroWidthSpace": "\u200B",
+      "leadingTrailingSpaceId": " DFX90001 ",
+      "leadingTrailingSpaceUsername": " dfxspace1 ",
+      "weakPasswords": ["abc123", "abcdefgh", "12345678"]
+    }
+  },
+  "amendPersonalDetails": {
+    "validUpdate": {
+      "firstName": "Alice",
+      "middleName": "Marie",
+      "lastName": "Smith",
+      "otherId": "OTH-12345",
+      "driversLicenseNumber": "DL-987654321",
+      "licenseExpiryDate": "2030-12-31",
+      "dateOfBirth": "1995-06-15",
+      "nationality": "Vietnamese",
+      "maritalStatus": "Single",
+      "gender": "Female"
+    },
+    "invalidDates": {
+      "futureDateOfBirth": "2030-12-31",
+      "licenseExpiryBeforeDob": {
+        "dateOfBirth": "2000-01-01",
+        "licenseExpiryDate": "1990-01-01"
+      },
+      "invalidFormat": "31/12/1995"
+    }
+  }
+}

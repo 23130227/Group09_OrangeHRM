@@ -9,6 +9,7 @@
  */
 
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { captureTestEvidence } from '../evidence.helper';
 
 // ==========================================
 // CONFIGURATION & CONSTANTS
@@ -274,6 +275,10 @@ test.describe('Group 09 - 23130227 - Luu Quoc Phap - PIM: Amend Employee Persona
 
   test.beforeEach(async ({ page }) => {
     await login(page);
+  });
+
+  test.afterEach(async ({ page }, testInfo) => {
+    await captureTestEvidence(page, testInfo, 'AmendEmployeePersonalDetails');
   });
 
   // --------------------------------------------------------------------------

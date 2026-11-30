@@ -1,8 +1,19 @@
-
-# Playwright
+# Dependencies
 node_modules/
+
+# Playwright generated artifacts
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+/reports/html-report/
+/reports/test-results.json
+/reports/*.txt
+/screenshots/test-results/
+/screenshots/23130227_LuuQuocPhap/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log

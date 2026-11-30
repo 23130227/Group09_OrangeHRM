@@ -1,39 +1,35 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
-
-/**
+ * Unified Playwright Configuration - Group 09 (OrangeHRM)
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  testDir: './tests',
-  /* Maximum time one test can run (the demo site is often slow) */
+  testDir: './test-scripts',
+  outputDir: './screenshots/test-results',
+  /* Maximum time one test can run (the public demo site is often slow) */
   timeout: 120_000,
-  /* Default timeout for assertions like toBeVisible / toContainText.
-     Prevents flaky failures when OrangeHRM takes a while to load data. */
+  /* Default timeout for assertions like toBeVisible / toContainText */
   expect: { timeout: 15_000 },
   /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
+  /* Fail the build on CI if you accidentally left test.only in the source code */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  /* Retry on CI or transient network flakiness */
+  retries: process.env.CI ? 2 : 1,
+  /* Limit workers to avoid overwhelming the public OrangeHRM demo server */
+  workers: process.env.CI ? 1 : 2,
+  /* Generate console list, interactive HTML report, and machine-readable JSON report */
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'reports/html-report', open: 'never' }],
+    ['json', { outputFile: 'reports/test-results.json' }],
+  ],
   use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+    baseURL: process.env.ORANGEHRM_BASE_URL ?? 'https://opensource-demo.orangehrmlive.com',
+    /* Collect screenshot, video, and trace on failure/retry for defect evidence */
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
     trace: 'on-first-retry',
     /* Timeout for individual actions (click, fill, ...) */
     actionTimeout: 15_000,
@@ -47,42 +43,13 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
-
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
     },
-
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
     },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
   ],
-
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://localhost:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
 });
