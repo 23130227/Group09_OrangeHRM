@@ -11,7 +11,6 @@ node_modules/
 /playwright.config.ts
 .github/
 tsconfig.json
-# Dependencies
 node_modules/
 
 # Playwright generated artifacts
@@ -25,7 +24,6 @@ node_modules/
 /reports/*.txt
 /screenshots/test-results/
 /screenshots/23130227_LuuQuocPhap/
-
 # OS & Editor
 .DS_Store
 Thumbs.db

@@ -1,0 +1,43 @@
+{
+  "name": "group09_orangehrm",
+  "version": "1.0.0",
+  "description": "Group 09 - Software Testing Final Project (Automation Testing on OrangeHRM using Playwright)",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "test:all": "playwright test --project=chromium",
+    "test:all:cross-browser": "playwright test",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:23130227": "playwright test test-scripts/23130227_LuuQuocPhap_TestScripts --project=chromium",
+    "test:23130227:list": "playwright test test-scripts/23130227_LuuQuocPhap_TestScripts/ListEmployees --project=chromium",
+    "test:23130227:add": "playwright test test-scripts/23130227_LuuQuocPhap_TestScripts/AddEmployee --project=chromium",
+    "test:23130227:amend": "playwright test test-scripts/23130227_LuuQuocPhap_TestScripts/AmendEmployeePersonalDetails --project=chromium",
+    "test:23130179": "playwright test test-scripts/23130179_NguyenNhutLong_TestScripts --project=chromium",
+    "test:23130180": "playwright test test-scripts/23130180_PhanDuyLong_TestScripts --project=chromium",
+    "test:23130233": "playwright test test-scripts/23130233_TranLoiPhat_TestScripts --project=chromium",
+    "test:23130264": "playwright test test-scripts/23130264_NguyenCongQuyet_TestScripts --project=chromium",
+    "report": "playwright show-report reports/html-report"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/23130227/Group09_OrangeHRM.git"
+  },
+  "keywords": [
+    "software-testing",
+    "playwright",
+    "orangehrm",
+    "automation-testing",
+    "group09"
+  ],
+  "author": "Group 09",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/23130227/Group09_OrangeHRM/issues"
+  },
+  "homepage": "https://github.com/23130227/Group09_OrangeHRM#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^26.6.6"
+  }
+}
