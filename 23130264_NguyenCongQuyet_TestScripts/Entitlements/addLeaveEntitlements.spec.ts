@@ -1,10 +1,9 @@
-
-const { test, expect } = require('@playwright/test');
+import { test, expect, Page } from '@playwright/test';
 
 const BASE = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
 // Đăng nhập và mở trang Add Entitlements
-const loginAndOpenAddEntitlements = async (page) => {
+const loginAndOpenAddEntitlements = async (page: Page): Promise<void> => {
 
     await page.goto(`${BASE}/auth/login`);
 
