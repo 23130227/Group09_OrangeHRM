@@ -1,9 +1,26 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 
 const BASE = 'https://opensource-demo.orangehrmlive.com';
 const USERNAME = 'Admin';
 const PASSWORD = 'admin123';
+
+let sharedContext: BrowserContext | undefined;
+
+const test = base.extend<{ context: BrowserContext }>({
+  context: async ({}, use) => {
+    if (!sharedContext) {
+      throw new Error('Shared context not initialized');
+    }
+    await use(sharedContext);
+  },
+});
+
+test.afterEach(async ({ page }) => {
+  if (!page.isClosed()) {
+    await page.close();
+  }
+});
 
 async function login(page: Page): Promise<void> {
   await page.goto('/web/index.php/auth/login');
@@ -199,11 +216,27 @@ async function availableEmployeeHints(page: Page): Promise<string[]> {
 }
 
 async function selectFirstJobTitle(page: Page): Promise<string> {
-  await field(page, 'Job Title').locator('.oxd-select-text').click();
+  const jobTitleField = field(page, 'Job Title');
+  const selected = jobTitleField.locator('.oxd-select-text-input');
   const options = page.getByRole('option').filter({ hasNotText: '-- Select --' });
-  const title = (await options.first().innerText()).replace(/\s+/g, ' ').trim();
-  await page.getByRole('option', { name: title, exact: true }).click();
-  return title;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (!(await options.first().isVisible().catch(() => false))) {
+      await jobTitleField.locator('.oxd-select-text').click();
+    }
+    await expect(options.first()).toBeVisible();
+
+    const title = (await options.first().innerText()).replace(/\s+/g, ' ').trim();
+    await page.getByRole('option', { name: title, exact: true }).click();
+    try {
+      await expect(selected).toHaveText(title, { timeout: 3_000 });
+      return title;
+    } catch {
+      // The shared demo occasionally swallows the option click; reopen and retry once.
+    }
+  }
+
+  throw new Error('Could not select a Job Title.');
 }
 
 async function pickHiringManager(page: Page, hint = 'Amelia'): Promise<string> {
@@ -552,8 +585,13 @@ test.describe('Recruitment — Candidate Workflow', () => {
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(300_000);
 
-    const context = await browser.newContext({ baseURL: BASE });
-    const page = await context.newPage();
+    if (sharedContext) {
+      await sharedContext.close().catch(() => {});
+      sharedContext = undefined;
+    }
+
+    sharedContext = await browser.newContext({ baseURL: BASE });
+    const page = await sharedContext.newPage();
     await login(page);
 
     state.vacancy = await createVacancy(page);
@@ -583,18 +621,15 @@ test.describe('Recruitment — Candidate Workflow', () => {
     await apiBuildOffered(page, state.offerCancel!);
     await apiBuildOffered(page, state.offerReject!);
 
-    await context.close();
+    await page.close();
   });
 
-  test.beforeEach(async ({ page }) => {
-    await login(page);
-  });
+  test.afterAll(async () => {
+    if (!sharedContext) {
+      return;
+    }
 
-  test.afterAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE });
-    const page = await context.newPage();
-    await login(page);
-
+    const page = await sharedContext.newPage();
     try {
       const candidates = [
         state.pipe,
@@ -629,11 +664,12 @@ test.describe('Recruitment — Candidate Workflow', () => {
         }
       }
     } catch {
-      await context.close();
-      return;
+      // Best-effort cleanup on a shared demo.
+    } finally {
+      await page.close();
+      await sharedContext.close();
+      sharedContext = undefined;
     }
-
-    await context.close();
   });
 
   test('recruitment-status-1 | Shortlist ứng viên (Application Initiated -> Shortlisted)', async ({ page }) => {

@@ -1,11 +1,30 @@
-import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 const BASE = 'https://opensource-demo.orangehrmlive.com';
 const USERNAME = 'Admin';
 const PASSWORD = 'admin123';
 
+const url = (path: string): string => `${BASE}${path}`;
+
+let sharedContext: BrowserContext | undefined;
+
+const test = base.extend<{ context: BrowserContext }>({
+  context: async ({}, use) => {
+    if (!sharedContext) {
+      throw new Error('Shared context not initialized');
+    }
+    await use(sharedContext);
+  },
+});
+
+test.afterEach(async ({ page }) => {
+  if (!page.isClosed()) {
+    await page.close();
+  }
+});
+
 async function login(page: Page): Promise<void> {
-  await page.goto('/web/index.php/auth/login');
+  await page.goto(url('/web/index.php/auth/login'));
   const username = page.getByPlaceholder('Username');
   try {
     await expect(username).toBeVisible({ timeout: 15_000 });
@@ -20,7 +39,7 @@ async function login(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Login' }).click();
   await expect(page).toHaveURL(/dashboard/);
   try {
-    const response = await page.request.get('/web/index.php/api/v2/recruitment/vacancies?limit=1&offset=0');
+    const response = await page.request.get(url('/web/index.php/api/v2/recruitment/vacancies?limit=1&offset=0'));
     if (response.status() === 403) {
       throw new Error('Recruitment API returned 403. Enable the Recruitment module in Admin > Configuration > Modules, then rerun.');
     }
@@ -66,17 +85,17 @@ const cell = (page: Page, name: string, index: number): Locator =>
   row(page, name).locator('[role=cell]').nth(index);
 
 async function gotoAdd(page: Page): Promise<void> {
-  await page.goto('/web/index.php/recruitment/addJobVacancy');
+  await page.goto(url('/web/index.php/recruitment/addJobVacancy'));
   await expect(page.getByText('Vacancy Name')).toBeVisible();
 }
 
 async function gotoList(page: Page): Promise<void> {
-  await page.goto('/web/index.php/recruitment/viewJobVacancy');
+  await page.goto(url('/web/index.php/recruitment/viewJobVacancy'));
   await waitForResults(page);
 }
 
 async function waitForResults(page: Page): Promise<void> {
-  await expect(rows(page).first().or(page.getByText('No Records Found'))).toBeVisible();
+  await expect(rows(page).first().or(page.getByText('No Records Found')).first()).toBeVisible();
   await page.waitForLoadState('networkidle');
 }
 
@@ -85,22 +104,39 @@ async function fillName(page: Page, name: string): Promise<void> {
 }
 
 async function selectJobTitle(page: Page, preferred?: string, exclude?: string): Promise<string> {
-  await group(page, 'Job Title').locator('.oxd-select-text').click();
+  const field = group(page, 'Job Title');
+  const selected = field.locator('.oxd-select-text-input');
   const options = page.getByRole('option').filter({ hasNotText: '-- Select --' });
-  const titles = (await options.allTextContents()).map((value) => value.replace(/\s+/g, ' ').trim());
-  const title = preferred && titles.includes(preferred) && preferred !== exclude
-    ? preferred
-    : titles.find((value) => value !== exclude) ?? titles[0];
-  if (!title) {
-    throw new Error('No job titles available in the demo.');
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (!(await options.first().isVisible().catch(() => false))) {
+      await field.locator('.oxd-select-text').click();
+    }
+    await expect(options.first()).toBeVisible();
+
+    const titles = (await options.allTextContents()).map((value) => value.replace(/\s+/g, ' ').trim());
+    const title = preferred && titles.includes(preferred) && preferred !== exclude
+      ? preferred
+      : titles.find((value) => value !== exclude) ?? titles[0];
+    if (!title) {
+      throw new Error('No job titles available in the demo.');
+    }
+
+    await page.getByRole('option', { name: title, exact: true }).click();
+    try {
+      await expect(selected).toHaveText(title, { timeout: 3_000 });
+      return title;
+    } catch {
+      // The shared demo occasionally swallows the option click; reopen and retry once.
+    }
   }
-  await page.getByRole('option', { name: title, exact: true }).click();
-  return title;
+
+  throw new Error('Could not select a Job Title.');
 }
 
 async function availableEmployeeHints(page: Page): Promise<string[]> {
   try {
-    const response = await page.request.get('/web/index.php/api/v2/recruitment/interviewers?nameOrId=a');
+    const response = await page.request.get(url('/web/index.php/api/v2/recruitment/interviewers?nameOrId=a'));
     if (!response.ok()) {
       return [];
     }
@@ -323,25 +359,38 @@ async function deleteIfExists(page: Page, name: string): Promise<void> {
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Recruitment — Vacancy Management', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeAll(async ({ browser }) => {
+    if (sharedContext) {
+      await sharedContext.close().catch(() => {});
+      sharedContext = undefined;
+    }
+
+    sharedContext = await browser.newContext({ baseURL: BASE });
+    const page = await sharedContext.newPage();
     await login(page);
+    await page.close();
   });
 
-  test.afterAll(async ({ browser }) => {
+  test.afterAll(async () => {
+    if (!sharedContext) {
+      return;
+    }
+
     const leftovers = [state.primary, state.closed, state.publish]
       .filter((vacancy): vacancy is VacancyRecord => Boolean(vacancy))
       .filter((vacancy) => !(vacancy === state.primary && state.primaryDeleted))
       .map((vacancy) => vacancy.name);
 
-    const context = await browser.newContext({ baseURL: BASE });
-    const page = await context.newPage();
-    await login(page);
-
-    for (const name of leftovers) {
-      await deleteIfExists(page, name);
+    const page = await sharedContext.newPage();
+    try {
+      for (const name of leftovers) {
+        await deleteIfExists(page, name);
+      }
+    } finally {
+      await page.close();
+      await sharedContext.close();
+      sharedContext = undefined;
     }
-
-    await context.close();
   });
 
   test('recruitment-vacancy-1 | Tạo vacancy với đầy đủ thông tin hợp lệ', async ({ page }, testInfo) => {
@@ -456,6 +505,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-10 | Vacancy mới hiển thị trong danh sách và kiểm tra các cột', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
     await gotoList(page);
 
@@ -471,6 +521,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-11 | Tìm kiếm theo Vacancy', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
     await gotoList(page);
     await searchByVacancy(page, primary.name);
@@ -482,6 +533,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-12 | Tìm kiếm theo Job Title', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
     await gotoList(page);
     await searchByJobTitle(page, primary.jobTitle);
@@ -493,6 +545,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-13 | Tìm kiếm theo Hiring Manager', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
     await gotoList(page);
     await searchByHiringManager(page, primary.hiringManager);
@@ -504,6 +557,8 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-14 | Lọc theo Status (Active/Closed)', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
+    test.skip(!state.closed, 'Requires recruitment-vacancy-9 to run first');
     const primary = state.primary!;
     const closed = state.closed!;
 
@@ -518,6 +573,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-15 | Reset bộ lọc', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
 
     await gotoList(page);
@@ -529,6 +585,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-16 | Chỉnh sửa Vacancy Name và lưu', async ({ page }, testInfo) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
     const renamed = uniqueName('E2E-VAC-RENAMED', testInfo);
 
@@ -547,6 +604,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-17 | Chỉnh sửa Job Title và lưu', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
 
     await gotoList(page);
@@ -562,6 +620,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-18 | Chỉnh sửa Number of Positions và lưu', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
 
     await gotoList(page);
@@ -580,6 +639,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-19 | Tắt Active khi chỉnh sửa', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
 
     await gotoList(page);
@@ -595,6 +655,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-20 | Hủy chỉnh sửa (Cancel) không lưu', async ({ page }, testInfo) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
     const cancelled = uniqueName('E2E-VAC-CANCELLED', testInfo);
 
@@ -611,6 +672,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-21 | Xóa vacancy và xác nhận', async ({ page }) => {
+    test.skip(!state.primary, 'Requires recruitment-vacancy-1 to run first');
     const primary = state.primary!;
 
     await gotoList(page);
@@ -643,6 +705,7 @@ test.describe('Recruitment — Vacancy Management', () => {
   });
 
   test('recruitment-vacancy-24 | Tạo vacancy với Vacancy Name trùng', async ({ page }) => {
+    test.skip(!state.closed, 'Requires recruitment-vacancy-9 to run first');
     const closed = state.closed!;
 
     await gotoAdd(page);

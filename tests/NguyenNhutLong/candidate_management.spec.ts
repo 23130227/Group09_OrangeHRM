@@ -1,8 +1,25 @@
-import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 const BASE = 'https://opensource-demo.orangehrmlive.com';
 const USERNAME = 'Admin';
 const PASSWORD = 'admin123';
+
+let sharedContext: BrowserContext | undefined;
+
+const test = base.extend<{ context: BrowserContext }>({
+  context: async ({}, use) => {
+    if (!sharedContext) {
+      throw new Error('Shared context not initialized');
+    }
+    await use(sharedContext);
+  },
+});
+
+test.afterEach(async ({ page }) => {
+  if (!page.isClosed()) {
+    await page.close();
+  }
+});
 
 async function login(page: Page): Promise<void> {
   await page.goto('/web/index.php/auth/login');
@@ -419,11 +436,27 @@ async function availableEmployeeHints(page: Page): Promise<string[]> {
 }
 
 async function selectFirstJobTitle(page: Page): Promise<string> {
-  await group(page, 'Job Title').locator('.oxd-select-text').click();
+  const jobTitleField = group(page, 'Job Title');
+  const selected = jobTitleField.locator('.oxd-select-text-input');
   const options = page.getByRole('option').filter({ hasNotText: '-- Select --' });
-  const title = (await options.first().innerText()).replace(/\s+/g, ' ').trim();
-  await page.getByRole('option', { name: title, exact: true }).click();
-  return title;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (!(await options.first().isVisible().catch(() => false))) {
+      await jobTitleField.locator('.oxd-select-text').click();
+    }
+    await expect(options.first()).toBeVisible();
+
+    const title = (await options.first().innerText()).replace(/\s+/g, ' ').trim();
+    await page.getByRole('option', { name: title, exact: true }).click();
+    try {
+      await expect(selected).toHaveText(title, { timeout: 3_000 });
+      return title;
+    } catch {
+      // The shared demo occasionally swallows the option click; reopen and retry once.
+    }
+  }
+
+  throw new Error('Could not select a Job Title.');
 }
 
 async function pickHiringManager(page: Page, hint = 'Amelia'): Promise<string> {
@@ -470,56 +503,62 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('Recruitment — Candidate Management', () => {
   test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE });
-    const page = await context.newPage();
+    if (sharedContext) {
+      await sharedContext.close().catch(() => {});
+      sharedContext = undefined;
+    }
+
+    sharedContext = await browser.newContext({ baseURL: BASE });
+    const page = await sharedContext.newPage();
     await login(page);
     state.vacancy = await createVacancy(page, uniqueValue('E2E-CAND-VAC'));
-    await context.close();
+    await page.close();
   });
 
-  test.beforeEach(async ({ page }) => {
-    await login(page);
-  });
-
-  test.afterAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE });
-    const page = await context.newPage();
-    await login(page);
-
-    const candidateNames = [
-      state.primary,
-      state.vacancyCandidate,
-      state.resumeCandidate,
-      state.noVacancyCandidate,
-      state.duplicateEmailCandidate,
-    ]
-      .filter((candidate): candidate is CandidateRecord => Boolean(candidate))
-      .filter((candidate) => !candidate.deleted)
-      .map((candidate) => `${candidate.firstName} ${candidate.lastName}`);
-
-    const candidatesResponse = await page.request.get('/web/index.php/api/v2/recruitment/candidates?limit=200&offset=0');
-    const candidates = (await candidatesResponse.json()).data as Array<{ id: number; firstName: string; lastName: string }>;
-    const candidateIds = candidates
-      .filter((candidate) => candidateNames.includes(`${candidate.firstName} ${candidate.lastName}`))
-      .map((candidate) => candidate.id);
-
-    if (candidateIds.length) {
-      await page.request.delete('/web/index.php/api/v2/recruitment/candidates', { data: { ids: candidateIds } });
+  test.afterAll(async () => {
+    if (!sharedContext) {
+      return;
     }
 
-    if (state.vacancy) {
-      const vacanciesResponse = await page.request.get('/web/index.php/api/v2/recruitment/vacancies?limit=200&offset=0');
-      const vacancies = (await vacanciesResponse.json()).data as Array<{ id: number; name: string }>;
-      const vacancyIds = vacancies
-        .filter((vacancy) => vacancy.name === state.vacancy!.name)
-        .map((vacancy) => vacancy.id);
+    const page = await sharedContext.newPage();
+    try {
+      const candidateNames = [
+        state.primary,
+        state.vacancyCandidate,
+        state.resumeCandidate,
+        state.noVacancyCandidate,
+        state.duplicateEmailCandidate,
+      ]
+        .filter((candidate): candidate is CandidateRecord => Boolean(candidate))
+        .filter((candidate) => !candidate.deleted)
+        .map((candidate) => `${candidate.firstName} ${candidate.lastName}`);
 
-      if (vacancyIds.length) {
-        await page.request.delete('/web/index.php/api/v2/recruitment/vacancies', { data: { ids: vacancyIds } });
+      const candidatesResponse = await page.request.get('/web/index.php/api/v2/recruitment/candidates?limit=200&offset=0');
+      const candidates = (await candidatesResponse.json()).data as Array<{ id: number; firstName: string; lastName: string }>;
+      const candidateIds = candidates
+        .filter((candidate) => candidateNames.includes(`${candidate.firstName} ${candidate.lastName}`))
+        .map((candidate) => candidate.id);
+
+      if (candidateIds.length) {
+        await page.request.delete('/web/index.php/api/v2/recruitment/candidates', { data: { ids: candidateIds } });
       }
-    }
 
-    await context.close();
+      if (state.vacancy) {
+        const vacanciesResponse = await page.request.get('/web/index.php/api/v2/recruitment/vacancies?limit=200&offset=0');
+        const vacancies = (await vacanciesResponse.json()).data as Array<{ id: number; name: string }>;
+        const vacancyIds = vacancies
+          .filter((vacancy) => vacancy.name === state.vacancy!.name)
+          .map((vacancy) => vacancy.id);
+
+        if (vacancyIds.length) {
+          await page.request.delete('/web/index.php/api/v2/recruitment/vacancies', { data: { ids: vacancyIds } });
+        }
+      }
+    } finally {
+      await page.close();
+      await sharedContext.close();
+      sharedContext = undefined;
+    }
   });
 
   test('recruitment-candidate-1 | Thêm candidate với đầy đủ thông tin hợp lệ', async ({ page }, testInfo) => {
