@@ -1,0 +1,35 @@
+git
+# Playwright
+node_modules/
+/test-artifacts/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/package-lock.json
+/package.json
+/playwright.config.ts
+.github/
+tsconfig.json
+
+# Playwright generated artifacts
+/reports/html-report/
+/reports/test-results.json
+/reports/*.txt
+/screenshots/test-results/
+/screenshots/23130227_LuuQuocPhap/
+/screenshots/NguyenCongQuyet23130264/
+/screenshots/23130179_NguyenNhutLong/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+
+*.md
+*.zip
+*.txt
+*.pptx
+/defects/
+/scripts/
