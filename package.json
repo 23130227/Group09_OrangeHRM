@@ -15,6 +15,9 @@
     "test:23130179": "playwright test test-scripts/23130179_NguyenNhutLong_TestScripts --project=chromium",
     "test:23130180": "playwright test test-scripts/23130180_PhanDuyLong_TestScripts --project=chromium",
     "test:23130233": "playwright test test-scripts/23130233_TranLoiPhat_TestScripts --project=chromium",
+    "test:23130233:events": "playwright test test-scripts/23130233_TranLoiPhat_TestScripts/Events --project=chromium",
+    "test:23130233:types": "playwright test test-scripts/23130233_TranLoiPhat_TestScripts/ExpenseTypes --project=chromium",
+    "test:23130233:submit": "playwright test test-scripts/23130233_TranLoiPhat_TestScripts/SubmitClaim --project=chromium",
     "test:23130264": "playwright test test-scripts/23130264_NguyenCongQuyet_TestScripts --project=chromium",
     "report": "playwright show-report reports/html-report"
   },
