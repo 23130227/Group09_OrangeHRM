@@ -24,6 +24,7 @@ node_modules/
 /reports/*.txt
 /screenshots/test-results/
 /screenshots/23130227_LuuQuocPhap/
+/screenshots/NguyenCongQuyet23130264/
 # OS & Editor
 .DS_Store
 Thumbs.db

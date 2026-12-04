@@ -24,12 +24,14 @@ export default defineConfig({
     ['list'],
     ['html', { outputFolder: 'reports/html-report', open: 'never' }],
     ['json', { outputFile: 'reports/test-results.json' }],
+    ['./execution-log-reporter.ts'],
   ],
   use: {
     baseURL: process.env.ORANGEHRM_BASE_URL ?? 'https://opensource-demo.orangehrmlive.com',
     /* Collect screenshot, video, and trace on failure/retry for defect evidence */
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    /*screenshot: 'only-on-failure',*/
+    screenshot: 'on',
+    /*video: 'retain-on-failure',
     trace: 'on-first-retry',
     /* Timeout for individual actions (click, fill, ...) */
     actionTimeout: 15_000,

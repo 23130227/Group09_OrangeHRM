@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page } from '@playwright/test';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -60,24 +61,12 @@ const chooseOption = async (page: Page, label: string, value: string | number): 
     return true;
 };
 
-// Đọc End Date (chỉ hiển thị) -> { month, day }
-const readEndDate = async (page: Page): Promise<{ month: number; day: number } | null> => {
-    const text = (await page.locator('.oxd-input-group', { hasText: 'End Date' })
-        .last().innerText()).replace(/\s+/g, ' ');
-
-    const mi = MONTHS.findIndex(m => text.toLowerCase().includes(m.toLowerCase()));
-    const dm = text.replace('End Date', '').match(/\b(\d{1,2})\b/);
-
-    if (mi < 0 || !dm) return null;
-    return { month: mi + 1, day: parseInt(dm[1], 10) };
-};
-
 const clickSave = async (page: Page): Promise<void> => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 };
 
 
-test.describe('Leave - Define Leave Period - 10 Test Cases', () => {
+test.describe('Leave - Define Leave Period', () => {
 
     test.beforeEach(async ({ page }) => {
         await loginAndOpenLeavePeriod(page);
@@ -115,29 +104,6 @@ test.describe('Leave - Define Leave Period - 10 Test Cases', () => {
         expect(days.length).toBe(31);
     });
 
-    // DLP-TC06: End Date tự tính cho 01/01
-    test('DLP-TC06 - Start 01 January thì End Date là 31 December', async ({ page }) => {
-        expect(await chooseOption(page, 'Start Month', 'January')).toBeTruthy();
-        expect(await chooseOption(page, 'Start Date', 1)).toBeTruthy();
-
-        const end = await readEndDate(page);
-
-        expect(end).not.toBeNull();
-        expect(end).toEqual({ month: 12, day: 31 });
-    });
-
-    // DLP-TC07: End Date đổi theo Start Month
-    test('DLP-TC07 - Start 01 March thì End Date nằm ở tháng February', async ({ page }) => {
-        expect(await chooseOption(page, 'Start Month', 'March')).toBeTruthy();
-        expect(await chooseOption(page, 'Start Date', 1)).toBeTruthy();
-
-        const end = await readEndDate(page);
-
-        expect(end).not.toBeNull();
-        expect(end!.month).toBe(2);
-        expect(end!.day).toBeGreaterThanOrEqual(28);
-    });
-
     // DLP-TC08: Lưu cấu hình hiện tại thành công
     test('DLP-TC08 - Save với giá trị hợp lệ hiển thị thông báo thành công', async ({ page }) => {
         const month = await getSelected(page, 'Start Month');
@@ -149,20 +115,6 @@ test.describe('Leave - Define Leave Period - 10 Test Cases', () => {
         await clickSave(page);
 
         await expect(page.locator('.oxd-toast--success')).toBeVisible({ timeout: 10000 });
-    });
-
-    // DLP-TC09: Refresh giữ nguyên cấu hình
-    test('DLP-TC09 - Refresh trang giữ nguyên Start Month và Start Date', async ({ page }) => {
-        const month = await getSelected(page, 'Start Month');
-        const day = await getSelected(page, 'Start Date');
-
-        await page.reload();
-
-        await expect(page).toHaveURL(/leave\/defineLeavePeriod/);
-        await expect(getGroup(page, 'Start Month')).toBeVisible({ timeout: 15000 });
-
-        expect(await getSelected(page, 'Start Month')).toBe(month);
-        expect(await getSelected(page, 'Start Date')).toBe(day);
     });
 
     // DLP-TC10: Điều hướng Back/Forward

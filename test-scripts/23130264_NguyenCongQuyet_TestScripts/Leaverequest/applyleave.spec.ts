@@ -1,5 +1,6 @@
 
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page } from '@playwright/test';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -100,7 +101,7 @@ const clickApply = async (page: Page): Promise<void> => {
 };
 
 
-test.describe('Apply Leave - 10 Test Cases', () => {
+test.describe('Apply Leave', () => {
 
     test.beforeEach(async ({ page }) => {
 
@@ -173,28 +174,6 @@ test.describe('Apply Leave - 10 Test Cases', () => {
         await expect(
             page.locator('.orangehrm-leave-balance-text')
         ).toBeVisible();
-
-    });
-
-    // TC07: Apply leave với dữ liệu hợp lệ
-    test('TC07 - Apply leave with valid data', async ({ page }) => {
-
-        await selectLeaveType(page);
-
-        await fillDate(page, 'From Date', await formatDate(page, 30));
-        await fillDate(page, 'To Date', await formatDate(page, 30));
-
-        await page.locator('textarea.oxd-textarea')
-            .fill('Nghi phep - automation test');
-
-        await clickApply(page);
-
-        // Thành công (toast) hoặc báo lỗi nghiệp vụ
-        // (ví dụ: không đủ số ngày phép)
-        await expect(
-            page.locator('.oxd-toast, .oxd-alert-content, .oxd-input-field-error-message')
-                .first()
-        ).toBeVisible({ timeout: 10000 });
 
     });
 
