@@ -1,9 +1,137 @@
-import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
-
+import { test as base, expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const BASE = 'https://opensource-demo.orangehrmlive.com';
 const USERNAME = 'Admin';
 const PASSWORD = 'admin123';
+
+type EvidenceEntry = {
+  type: 'request' | 'response' | 'failed';
+  method: string;
+  url: string;
+  status?: number;
+  body?: string;
+};
+
+type EvidenceRecord = {
+  id: string;
+  startedAt: string;
+  console: string[];
+  network: EvidenceEntry[];
+  pending: Promise<void>[];
+};
+
+function startEvidence(page: Page, testInfo: TestInfo): EvidenceRecord {
+  const id = testInfo.title.split('|')[0].trim() || testInfo.title;
+  const record: EvidenceRecord = {
+    id,
+    startedAt: new Date().toISOString(),
+    console: [],
+    network: [],
+    pending: [],
+  };
+
+  page.on('console', (msg) => record.console.push(`[${msg.type()}] ${msg.text()}`));
+  page.on('pageerror', (error) => record.console.push(`[pageerror] ${error.message}`));
+  page.on('requestfailed', (request) => {
+    record.network.push({
+      type: 'failed',
+      method: request.method(),
+      url: request.url(),
+      body: request.failure()?.errorText ?? '',
+    });
+  });
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) {
+      record.network.push({
+        type: 'request',
+        method: request.method(),
+        url: request.url(),
+        body: (request.postData() ?? '').slice(0, 2000),
+      });
+    }
+  });
+  page.on('response', (response) => {
+    if (!response.url().includes('/api/')) {
+      return;
+    }
+    const entry: EvidenceEntry = {
+      type: 'response',
+      method: response.request().method(),
+      url: response.url(),
+      status: response.status(),
+    };
+    record.network.push(entry);
+    if ((response.headers()['content-type'] ?? '').includes('json')) {
+      record.pending.push(
+        response.text()
+          .then((body) => {
+            entry.body = body.slice(0, 2000);
+          })
+          .catch(() => {}),
+      );
+    }
+  });
+
+  return record;
+}
+
+async function finishEvidence(
+  page: Page,
+  testInfo: TestInfo,
+  suite: string,
+  record: EvidenceRecord,
+): Promise<void> {
+  const folder = record.id.replace(/[^a-zA-Z0-9._-]+/g, '-');
+  const retrySuffix = testInfo.retry > 0 ? `-retry-${testInfo.retry}` : '';
+  const dir = join('screenshots', '23130179_NguyenNhutLong', suite, `${folder}${retrySuffix}`);
+  mkdirSync(dir, { recursive: true });
+  await Promise.all(record.pending).catch(() => {});
+
+  if (!page.isClosed()) {
+    await page.screenshot({
+      path: join(dir, 'screenshot.png'),
+      fullPage: true,
+      timeout: 15_000,
+    }).catch(() => {});
+  }
+
+  const result = {
+    id: record.id,
+    title: testInfo.title,
+    suite,
+    status: testInfo.status,
+    expectedStatus: testInfo.expectedStatus,
+    durationMs: testInfo.duration,
+    startedAt: record.startedAt,
+    workerIndex: testInfo.workerIndex,
+    retry: testInfo.retry,
+    project: testInfo.project.name,
+    errors: testInfo.errors.map((error) => ({
+      message: error.message,
+      stack: error.stack,
+    })),
+    consoleLines: record.console.length,
+    networkEntries: record.network.length,
+  };
+
+  writeFileSync(join(dir, 'console.log'), record.console.join('\n'));
+  writeFileSync(join(dir, 'network.json'), JSON.stringify(record.network, null, 2));
+  writeFileSync(join(dir, 'result.json'), JSON.stringify(result, null, 2));
+
+  for (const [name, contentType] of [
+    ['screenshot.png', 'image/png'],
+    ['console.log', 'text/plain'],
+    ['network.json', 'application/json'],
+    ['result.json', 'application/json'],
+  ] as const) {
+    await testInfo.attach(name, {
+      path: join(dir, name),
+      contentType,
+    }).catch(() => {});
+  }
+}
 
 let sharedContext: BrowserContext | undefined;
 
@@ -16,9 +144,22 @@ const test = base.extend<{ context: BrowserContext }>({
   },
 });
 
-test.afterEach(async ({ page }) => {
-  if (!page.isClosed()) {
-    await page.close();
+const evidence = new WeakMap<TestInfo, EvidenceRecord>();
+
+test.beforeEach(async ({ page }, testInfo) => {
+  evidence.set(testInfo, startEvidence(page, testInfo));
+});
+
+test.afterEach(async ({ page }, testInfo) => {
+  const record = evidence.get(testInfo);
+  try {
+    if (record) {
+      await finishEvidence(page, testInfo, 'candidate-workflow', record);
+    }
+  } finally {
+    if (!page.isClosed()) {
+      await page.close();
+    }
   }
 });
 
