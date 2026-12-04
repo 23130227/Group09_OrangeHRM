@@ -17,7 +17,7 @@
 | **23130227 – Lưu Quốc Pháp** | **PIM** | **113** | **113** | **0** | **0** | **100.0%** | **11.8 min** | Completed |
 | 23130179 – Nguyễn Nhựt Long | Recruitment | 76 | 76 (1 flaky, passed on retry) | 0 | 0 | 100.0% | 5.4 min | Completed |
 | 23130180 – Phan Duy Long | *[Module]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | Pending |
-| 23130233 – Trần Lợi Phát | Claim | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | Pending |
+| 23130233 – Trần Lợi Phát | Claim | 70 | 70 (incl. 4 expected failures) | 0 | 0 | 100.0% | 13.4 min | Completed |
 | 23130264 – Nguyễn Công Quyết | Leave | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | Pending |
 
 ---
@@ -57,7 +57,7 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | 23130179 – Nguyễn Nhựt Long | Vacancy, Candidate, Workflow | 76 | 76 | 0 | 100.0% | 5.4 min | `screenshots/23130179_NguyenNhutLong/` · `reports/html-report/index.html` · `reports/test-results.json` |
 | 23130180 – Phan Duy Long | *[3 Functions]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130180_PhanDuyLong_Evidence/` |
-| 23130233 – Trần Lợi Phát | *[Claim 3 Functions]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130233_TranLoiPhat_Evidence/` |
+| 23130233 – Trần Lợi Phát | Events, Expense Types, Submit Claim | 70 | 70 | 0 | 100.0% | 13.4 min | `23130233_TranLoiPhat_Screenshots/` · `23130233_TranLoiPhat_TestReport/` |
 | 23130264 – Nguyễn Công Quyết | *[Leave 3 Functions]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130264_NguyenCongQuyet_Evidence/` |
 
 #### Execution Artifacts & Evidence (23130179)
@@ -69,6 +69,36 @@
 - **Interactive HTML Report (with attachments):** `reports/html-report/index.html`
 - **Machine-Readable JSON Report:** `reports/test-results.json`
 - **Defect Evidence:** `defects/evidence/23130179-DEF-01..12/`
+
+#### Execution Artifacts & Evidence (23130233)
+
+- **Execution Date:** 2026-12-04
+- **Execution Command:** `npm run test:23130233` (`playwright test test-scripts/23130233_TranLoiPhat_TestScripts --project=chromium`)
+- **Environment:** Windows 11, Chromium (Desktop Chrome, headless), 2 parallel workers, `retries: 1`
+- **Result:** 70 passed (including 4 expected failures), 0 failed, 0 flaky, 0 skipped (13.4 min)
+
+| No | Function | Test Script File | Total TCs | Passed | Failed | Expected Failures (known defects) | Pass Rate |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| 1 | **Events** | `Events/23130233_TranLoiPhat_events.spec.ts` | 23 | 23 | 0 | 1 | 100.0% |
+| 2 | **Expense Types** | `ExpenseTypes/23130233_TranLoiPhat_expense_types.spec.ts` | 21 | 21 | 0 | 1 | 100.0% |
+| 3 | **Submit Claim** | `SubmitClaim/23130233_TranLoiPhat_submit_claim.spec.ts` | 26 | 26 | 0 | 2 | 100.0% |
+| | **Subtotal (23130233)** | | **70** | **70** | **0** | **4** | **100.0%** |
+
+**Failed Test Cases Analysis (23130233)**
+- **0 test cases failed** in the final run (`70/70 Passed`).
+- **Expected failures (`test.fail`, counted as passed):** 4 test cases cover known website defects and failed as expected:
+  - `[Claim-Events-9]` and `[Claim-ExpenseTypes-9]` → **DEF-01**: a duplicate name with leading/trailing spaces gets no "Already exists" message.
+  - `[Claim-SubmitClaim-14]` → **DEF-02**: no validation message for Amount = 0.
+  - `[Claim-SubmitClaim-25]` → **DEF-03**: a claim with no expense (total 0.00) can be submitted.
+- **Earlier run, same day:**
+  - `[Claim-Events-15]` failed because the script read the result table before the search reload finished. This was fixed in `ConfigListPage.search()` (`claim.helper.ts`), which now waits for the list API response.
+  - `[Claim-SubmitClaim-22]` failed once with the demo server error "Unexpected Error Occurred" (a website-side error). It passed in the final run.
+
+**Evidence**
+- **Per-Test-Case Screenshots (70 PNGs):** `23130233_TranLoiPhat_Screenshots/` (`Events/` 23, `ExpenseTypes/` 21, `SubmitClaim/` 26)
+- **Interactive HTML Report (with embedded screenshots):** `23130233_TranLoiPhat_TestReport/html-report/index.html`
+- **Machine-Readable JSON Report:** `23130233_TranLoiPhat_TestReport/test-results.json`
+- **Console Execution Log:** `23130233_TranLoiPhat_TestReport/execution-log.txt` (detailed per-test log: `execution-log-detailed.txt`)
 
 ---
 
@@ -83,7 +113,7 @@
 | **23130227 – Lưu Quốc Pháp** | **PIM** | **10** | **4** | **4** | **2** | All verified with screenshots (`D01.png`–`D10b.png`) |
 | 23130179 – Nguyễn Nhựt Long | Recruitment | 12 | *See sheet* | *See sheet* | *See sheet* | Evidence in `23130179-DEF-01..12` |
 | 23130180 – Phan Duy Long | *[Module]* | *Pending* | — | — | — | Sheet template ready |
-| 23130233 – Trần Lợi Phát | Claim | 10 | *See sheet* | *See sheet* | *See sheet* | Pending evidence upload |
+| 23130233 – Trần Lợi Phát | Claim | 10 | 2 | 7 | 1 | All verified with screenshots (`23130233_TranLoiPhat_Defects/`, 13 PNGs) |
 | 23130264 – Nguyễn Công Quyết | Leave | 41 | *See sheet* | *See sheet* | *See sheet* | Pending evidence upload |
 
 ### 2.2. Defect Classification by Function & Category (23130227 – Lưu Quốc Pháp)

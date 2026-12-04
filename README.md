@@ -18,7 +18,7 @@ The project performs end-to-end manual and automated testing on the live **Orang
 | **23130227** | **Lưu Quốc Pháp** | Group Leader | **PIM** | 1. List Employees<br>2. Add Employee<br>3. Amend Employee Personal Details | `test-scripts/23130227_LuuQuocPhap_TestScripts/` |
 | **23130179** | **Nguyễn Nhựt Long** | Member | **Recruitment** | 1. Vacancy Management<br>2. Candidate Management<br>3. Candidate Workflow | `test-scripts/23130179_NguyenNhutLong_TestScripts/` |
 | **23130180** | **Phan Duy Long** | Member | *TBD* | *TBD (3 Functions)* | `test-scripts/23130180_PhanDuyLong_TestScripts/` |
-| **23130233** | **Trần Lợi Phát** | Member | **Claim** | *TBD (3 Functions)* | `test-scripts/23130233_TranLoiPhat_TestScripts/` |
+| **23130233** | **Trần Lợi Phát** | Member | **Claim** | 1. Events<br>2. Expense Types<br>3. Submit Claim | `test-scripts/23130233_TranLoiPhat_TestScripts/` |
 | **23130264** | **Nguyễn Công Quyết** | Member | **Leave** | *TBD (3 Functions)* | `test-scripts/23130264_NguyenCongQuyet_TestScripts/` |
 
 ## 4. Technologies & Tools Used
@@ -50,6 +50,13 @@ Group09_OrangeHRM/
 │   ├── 23130179_NguyenNhutLong_TestScripts/
 │   ├── 23130180_PhanDuyLong_TestScripts/
 │   ├── 23130233_TranLoiPhat_TestScripts/
+│   │   ├── claim.helper.ts               # shared login + Page Objects for Claim
+│   │   ├── Events/
+│   │   │   └── 23130233_TranLoiPhat_events.spec.ts
+│   │   ├── ExpenseTypes/
+│   │   │   └── 23130233_TranLoiPhat_expense_types.spec.ts
+│   │   └── SubmitClaim/
+│   │       └── 23130233_TranLoiPhat_submit_claim.spec.ts
 │   └── 23130264_NguyenCongQuyet_TestScripts/
 │
 ├── test-data/
@@ -99,10 +106,17 @@ npm run test:23130227:list
 npm run test:23130227:add
 npm run test:23130227:amend
 
+# Trần Lợi Phát (23130233) - All 3 Claim functions (70 TCs, Chromium)
+npm run test:23130233
+
+# Trần Lợi Phát (23130233) - Individual functions
+npm run test:23130233:events
+npm run test:23130233:types
+npm run test:23130233:submit
+
 # Other members (once their scripts are merged into test-scripts/<MaSV>_<HoTen>_TestScripts/)
 npm run test:23130179
 npm run test:23130180
-npm run test:23130233
 npm run test:23130264
 ```
 

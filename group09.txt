@@ -27,5 +27,5 @@ GROUP 09 - SOFTWARE TESTING FINAL PROJECT (ASSIGNMENT 10)
    - 23130227 - Lưu Quốc Pháp (Group Leader) | GitHub: @23130227               | Module: PIM (List Employees, Add Employee, Amend Employee Personal Details)
    - 23130179 - Nguyễn Nhựt Long             | GitHub: @toohandsomelong        | Module: Recruitment (Vacancy Management, Candidate Management, Candidate Workflow)
    - 23130180 - Phan Duy Long                | GitHub: @PhanDuyLong22062005NLU | Module: <TODO: Module / 3 Functions>
-   - 23130233 - Trần Lợi Phát                | GitHub: @tranloiphat            | Module: Claim (<TODO: 3 Functions>)
+   - 23130233 - Trần Lợi Phát                | GitHub: @tranloiphat            | Module: Claim (Events, Expense Types, Submit Claim)
    - 23130264 - Nguyễn Công Quyết            | GitHub: @NguyenCongQuyetNL      | Module: Leave (<TODO: 3 Functions>)
