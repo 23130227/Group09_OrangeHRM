@@ -15,7 +15,7 @@
 | Member (MSSV - Name) | Module | Total TCs | Passed | Failed | Skipped / Blocked | Pass Rate | Execution Time | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **23130227 – Lưu Quốc Pháp** | **PIM** | **113** | **113** | **0** | **0** | **100.0%** | **11.8 min** | Completed |
-| 23130179 – Nguyễn Nhựt Long | Recruitment | *76 (pending integrated run)* | *76* | *0* | *0* | *100.0%* | *[Member to fill]* | Pending Integration |
+| 23130179 – Nguyễn Nhựt Long | Recruitment | 76 | 76 (1 flaky, passed on retry) | 0 | 0 | 100.0% | 5.4 min | Completed |
 | 23130180 – Phan Duy Long | *[Module]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | Pending |
 | 23130233 – Trần Lợi Phát | Claim | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | Pending |
 | 23130264 – Nguyễn Công Quyết | Leave | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | Pending |
@@ -55,10 +55,20 @@
 
 | Member | Functions | Total TCs | Passed | Failed | Pass Rate | Duration | Evidence Folder |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 23130179 – Nguyễn Nhựt Long | Vacancy, Candidate, Workflow | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130179-DEF-01..12` |
+| 23130179 – Nguyễn Nhựt Long | Vacancy, Candidate, Workflow | 76 | 76 | 0 | 100.0% | 5.4 min | `screenshots/23130179_NguyenNhutLong/` · `reports/html-report/index.html` · `reports/test-results.json` |
 | 23130180 – Phan Duy Long | *[3 Functions]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130180_PhanDuyLong_Evidence/` |
 | 23130233 – Trần Lợi Phát | *[Claim 3 Functions]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130233_TranLoiPhat_Evidence/` |
 | 23130264 – Nguyễn Công Quyết | *[Leave 3 Functions]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | *[To fill]* | `23130264_NguyenCongQuyet_Evidence/` |
+
+#### Execution Artifacts & Evidence (23130179)
+
+- **Execution Date:** 2026-12-05
+- **Execution Command:** `npx playwright test test-scripts/23130179_NguyenNhutLong_TestScripts/{candidate_management,candidate_workflow,vacancy_management}.spec.ts --project=chromium --workers=3`
+- **Result:** 75 passed + 1 flaky (`recruitment-vacancy-5`, passed on retry), 0 failed, 0 skipped (5.4 min)
+- **Per-Test Evidence (76 test cases):** `screenshots/23130179_NguyenNhutLong/` — each test folder contains `screenshot.png`, `console.log`, `network.json`, and `result.json`; retry attempts are preserved in `*-retry-1/` folders (81 folders total).
+- **Interactive HTML Report (with attachments):** `reports/html-report/index.html`
+- **Machine-Readable JSON Report:** `reports/test-results.json`
+- **Defect Evidence:** `defects/evidence/23130179-DEF-01..12/`
 
 ---
 
