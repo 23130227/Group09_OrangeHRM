@@ -1,4 +1,16 @@
-# Dependencies
+git
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/package-lock.json
+/package.json
+/playwright.config.ts
+.github/
+tsconfig.json
 node_modules/
 
 # Playwright generated artifacts
@@ -12,7 +24,6 @@ node_modules/
 /reports/*.txt
 /screenshots/test-results/
 /screenshots/23130227_LuuQuocPhap/
-
 # OS & Editor
 .DS_Store
 Thumbs.db
