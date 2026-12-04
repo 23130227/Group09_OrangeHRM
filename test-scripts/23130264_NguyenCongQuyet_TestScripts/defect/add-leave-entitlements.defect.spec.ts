@@ -1,5 +1,7 @@
+
 import { test, expect } from '../screenshot-fixtures';
 import type { Page, TestInfo } from '@playwright/test';
+
 import fs from 'fs';
 import path from 'path';
 

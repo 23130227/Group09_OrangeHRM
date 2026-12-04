@@ -29,3 +29,11 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+*.md
+*.zip
+*.log
+*.txt
+*.pptx
+/defects/
+/scripts/
