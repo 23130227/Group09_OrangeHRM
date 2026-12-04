@@ -1,0 +1,31 @@
+================================================================================
+GROUP 09 - SOFTWARE TESTING FINAL PROJECT (ASSIGNMENT 10)
+================================================================================
+
+1. GitHub Repository URL:
+   https://github.com/23130227/Group09_OrangeHRM
+
+2. Google Sheets - Test Cases URL (Function Analysis, Test Scenarios & Test Cases):
+   https://docs.google.com/spreadsheets/d/1Xt4yBhJjMzuCXrQWyXvf0VbRLkWsBWcRcOwYeKIDXTo/edit?usp=sharing
+
+3. Google Sheets - Task Assignment & Progress URL:
+   https://docs.google.com/spreadsheets/d/1xwcojhaeaKBpzKTz7MeLfdJA7pDAPZlSeQWKyHpEBUM/edit?usp=drive_link
+
+4. Google Sheets - Defect List URL:
+   https://docs.google.com/spreadsheets/d/1pd7OdaH6hYW8TXnxEr1lpL5loSIJ9nxB4yyaVc1gWV8/edit?usp=sharing
+
+5. Google Slides - Final Presentation URL:
+   <TODO: Paste Google Slides URL>
+
+6. Google Drive - Test Report & Evidence URL:
+   https://drive.google.com/drive/folders/1EyVo94zbIFDjK6j86IyemjweVV3chXz5?usp=sharing
+
+7. Website URL under Test:
+   https://opensource-demo.orangehrmlive.com
+
+8. Team Members & GitHub Usernames:
+   - 23130227 - Lưu Quốc Pháp (Group Leader) | GitHub: @23130227               | Module: PIM (List Employees, Add Employee, Amend Employee Personal Details)
+   - 23130179 - Nguyễn Nhựt Long             | GitHub: @toohandsomelong        | Module: Recruitment (Vacancy Management, Candidate Management, Candidate Workflow)
+   - 23130180 - Phan Duy Long                | GitHub: @PhanDuyLong22062005NLU | Module: <TODO: Module / 3 Functions>
+   - 23130233 - Trần Lợi Phát                | GitHub: @tranloiphat            | Module: Claim (<TODO: 3 Functions>)
+   - 23130264 - Nguyễn Công Quyết            | GitHub: @NguyenCongQuyetNL      | Module: Leave (<TODO: 3 Functions>)
