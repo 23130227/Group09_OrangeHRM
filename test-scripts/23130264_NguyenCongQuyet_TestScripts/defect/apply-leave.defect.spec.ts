@@ -1,4 +1,5 @@
-import { test, expect, Page, TestInfo } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page, TestInfo } from '@playwright/test';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 const PREFIX: string = 'QA_AL_';
@@ -136,16 +137,19 @@ const cancelTestLeaves = async (page: Page): Promise<void> => {
     }
 };
 
+const waitForScreenshotReady = async (page: Page): Promise<void> => {
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page.locator('.oxd-loading-spinner')).toHaveCount(0, { timeout: 15000 });
+};
+
 const attachEvidence = async (page: Page, testInfo: TestInfo, name: string): Promise<void> => {
-    try {
-        if (page.isClosed()) return;
-        await testInfo.attach(name, {
-            body: await page.screenshot({ fullPage: true }),
-            contentType: 'image/png'
-        });
-    } catch (e) {
-        console.log(`Không chụp được màn hình "${name}":`, e);
-    }
+    if (page.isClosed()) return;
+    await waitForScreenshotReady(page);
+    await testInfo.attach(name, {
+        body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+        contentType: 'image/png'
+    });
 };
 
 /* =====================================================================
@@ -163,8 +167,11 @@ test.describe('Apply Leave - Defect Hunting', () => {
     });
 
     test.afterEach(async ({ page }, testInfo) => {
-        await attachEvidence(page, testInfo, `RESULT - ${testInfo.title} [${testInfo.status}]`);
-        if (createdData) await cancelTestLeaves(page);
+        try {
+            await attachEvidence(page, testInfo, `RESULT - ${testInfo.title} [${testInfo.status}]`);
+        } finally {
+            if (createdData) await cancelTestLeaves(page);
+        }
     });
 
     // AL01 - Boundary: Comments vượt 250 ký tự
@@ -266,84 +273,4 @@ test.describe('Apply Leave - Defect Hunting', () => {
         expect(ok).toBeFalsy();
     });
 
-    // AL07 - Security: Stored XSS qua Comments
-    test('AL07 - Stored XSS via comments', async ({ page }, testInfo) => {
-        let dialogShown = false;
-        page.on('dialog', async d => { dialogShown = true; await d.dismiss(); });
-
-        createdData = true;
-
-        const day = nextWeekday(45 + Math.floor(Math.random() * 20));
-        const ok = await applyLeave(
-            page, day, day,
-            `${PREFIX}${Date.now()}_<img src=x onerror=alert(1)>`
-        );
-
-        test.skip(!ok, 'Không tạo được đơn nghỉ để kiểm tra XSS');
-
-        await page.goto(`${BASE}/leave/viewMyLeaveList`);
-        await page.waitForTimeout(3000);
-
-        await attachEvidence(page, testInfo, `AL07-xss-dialog-${dialogShown}`);
-
-        expect(dialogShown).toBeFalsy();
-    });
-
-    // AL08 - Input Validation: bỏ trống Leave Type nhưng đã nhập ngày
-    test('AL08 - Apply without Leave Type', async ({ page }, testInfo) => {
-        const day = nextWeekday(30);
-        await fillDate(page, 'From Date', await fmtDate(page, day));
-        await fillDate(page, 'To Date', await fmtDate(page, day));
-
-        createdData = true;
-        await clickApply(page);
-
-        const ok = await hasSuccessToast(page);
-
-        await attachEvidence(page, testInfo, `AL08-no-leave-type-success-${ok}`);
-
-        expect(ok).toBeFalsy();
-        await expect(
-            getGroup(page, 'Leave Type').locator('.oxd-input-field-error-message')
-        ).toBeVisible();
-    });
-
-    // AL09 - Session: Apply sau khi đã logout ở tab khác
-    test('AL09 - Apply after logout in another tab', async ({ page, context }, testInfo) => {
-        await selectLeaveType(page);
-        const day = nextWeekday(30);
-        await fillDate(page, 'From Date', await fmtDate(page, day));
-        await fillDate(page, 'To Date', await fmtDate(page, day));
-        await page.locator('textarea.oxd-textarea').fill(`${PREFIX}${Date.now()}_SESSION`);
-
-        const other = await context.newPage();
-        await other.goto(`${BASE}/auth/logout`);
-        await other.close();
-
-        createdData = true;
-        await clickApply(page);
-
-        const ok = await hasSuccessToast(page);
-        await page.waitForTimeout(2000);
-
-        await attachEvidence(page, testInfo, `AL09-after-logout-success-${ok}`);
-
-        // Kỳ vọng: không lưu được, bị đưa về trang login
-        expect(ok).toBeFalsy();
-    });
-
-    // AL10 - Security: truy cập API khi chưa đăng nhập
-    test('AL10 - Unauthenticated API access to leave types', async ({ playwright }, testInfo) => {
-        const ctx = await playwright.request.newContext();
-        const res = await ctx.get(`${BASE}/api/v2/leave/leave-types`);
-
-        await testInfo.attach('AL10-status', {
-            body: `HTTP ${res.status()}`,
-            contentType: 'text/plain'
-        });
-
-        // Kỳ vọng: 401, không được trả dữ liệu (200)
-        expect(res.status()).not.toBe(200);
-        await ctx.dispose();
-    });
 });

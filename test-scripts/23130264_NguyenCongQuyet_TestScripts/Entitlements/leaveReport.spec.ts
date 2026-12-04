@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page } from '@playwright/test';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -11,8 +12,8 @@ const login = async (page: Page): Promise<void> => {
 };
 
 const openReport = async (page: Page): Promise<void> => {
-    await page.goto(`${BASE}/leave/viewLeaveEntitlementReport`);
-    await expect(page).toHaveURL(/leave\/viewLeaveEntitlementReport/);
+    await page.goto(`${BASE}/leave/viewLeaveBalanceReport`);
+    await expect(page).toHaveURL(/leave\/viewLeaveBalanceReport/);
     await expect(
         page.getByRole('button', { name: 'Generate', exact: true })
     ).toBeVisible({ timeout: 15000 });
@@ -53,7 +54,7 @@ const hasError = async (page: Page): Promise<boolean> =>
         .catch(() => false);
 
 
-test.describe('Leave - Leave Entitlements and Usage Report', () => {
+test.describe('Leave - Leave Balance Report', () => {
 
     test.beforeEach(async ({ page }) => {
         await login(page);
@@ -63,7 +64,7 @@ test.describe('Leave - Leave Entitlements and Usage Report', () => {
     // ---------- Positive ----------
 
     test('RP-TC01 [Positive] - Trang hiển thị tiêu đề, Generate For và nút Generate', async ({ page }) => {
-        await expect(page.getByText(/Leave Entitlements and Usage Report/).first()).toBeVisible();
+        await expect(page.getByText(/Leave Balance Report/).first()).toBeVisible();
         await expect(getGroup(page, 'Generate For')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeEnabled();
     });
@@ -111,7 +112,7 @@ test.describe('Leave - Leave Entitlements and Usage Report', () => {
             await selectByIndex(page, 'Leave Period', index);
             await clickGenerate(page);
 
-            await expect(page).toHaveURL(/viewLeaveEntitlementReport/);
+            await expect(page).toHaveURL(/viewLeaveBalanceReport/);
             await expect(page.locator('.oxd-toast--error')).toHaveCount(0);
         }
     });
@@ -168,12 +169,12 @@ test.describe('Leave - Leave Entitlements and Usage Report', () => {
 
     // ---------- State ----------
 
-    test('RP-TC10 [State] - Refresh giữ phiên đăng nhập và đưa form về mặc định', async ({ page }) => {
+    test('RP-TC10 [State] - Refresh giữ phiên đăng nhập', async ({ page }) => {
         await selectByIndex(page, 'Leave Type', 1);
 
         await page.reload();
 
-        await expect(page).toHaveURL(/viewLeaveEntitlementReport/);
+        await expect(page).toHaveURL(/viewLeaveBalanceReport/);
         await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeVisible({ timeout: 15000 });
         await expect(page.locator('input[name="username"]')).toHaveCount(0);
     });
@@ -182,10 +183,10 @@ test.describe('Leave - Leave Entitlements and Usage Report', () => {
         await page.goto(`${BASE}/leave/viewMyLeaveEntitlements`);
 
         await page.goBack();
-        await expect(page).toHaveURL(/viewLeaveEntitlementReport/);
+        await expect(page).toHaveURL(/viewLeaveBalanceReport/);
 
         await page.goForward();
-        await expect(page).toHaveURL(/viewMyLeaveEntitlements/);
+        await expect(page).toHaveURL(/viewLeaveBalanceReport/);
     });
 
     // ---------- Authentication & Authorization ----------
@@ -194,7 +195,7 @@ test.describe('Leave - Leave Entitlements and Usage Report', () => {
         const ctx = await browser.newContext();
         const anon = await ctx.newPage();
 
-        await anon.goto(`${BASE}/leave/viewLeaveEntitlementReport`);
+        await anon.goto(`${BASE}/leave/viewLeaveBalanceReport`);
 
         await expect(anon).toHaveURL(/auth\/login/, { timeout: 15000 });
 

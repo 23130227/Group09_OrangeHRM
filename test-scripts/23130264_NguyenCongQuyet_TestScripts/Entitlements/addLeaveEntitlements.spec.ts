@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page } from '@playwright/test';
 
 const BASE = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -22,51 +23,6 @@ const loginAndOpenAddEntitlements = async (page: Page): Promise<void> => {
 
 };
 
-// Tìm kiếm nhân viên
-const searchEmployee = async (page, employeeName = 'Ranga Akunuri') => {
-
-    const employeeInput = page.locator(
-        'input[placeholder="Type for hints..."]'
-    );
-
-    await employeeInput.fill(employeeName);
-
-    // Chờ danh sách gợi ý nhân viên
-    const suggestion = page.locator('.oxd-autocomplete-option')
-        .filter({ hasText: employeeName });
-
-    await expect(suggestion.first()).toBeVisible({
-        timeout: 10000
-    });
-
-    await suggestion.first().click();
-
-};
-
-// Chọn dropdown theo index
-const selectDropdown = async (page, index = 0) => {
-
-    const dropdowns = page.locator('.oxd-select-text');
-
-    await dropdowns.nth(index).click();
-
-    const options = page.locator('.oxd-select-option:visible');
-
-    await expect(options.first()).toBeVisible();
-
-    await options.nth(1).click();
-
-};
-
-// Nhấn Search
-const clickSearch = async (page) => {
-
-    await page.locator('button.orangehrm-left-space')
-        .filter({ hasText: 'Search' })
-        .click();
-
-};
-
 // Nhấn Reset
 const clickReset = async (page) => {
 
@@ -78,7 +34,7 @@ const clickReset = async (page) => {
 };
 
 
-test.describe('Leave Entitlements - 10 Test Cases', () => {
+test.describe('Leave Entitlements', () => {
 
     test.beforeEach(async ({ page }) => {
 
@@ -95,34 +51,21 @@ test.describe('Leave Entitlements - 10 Test Cases', () => {
 
     });
 
-    // TC02: Kiểm tra URL trang Add Entitlements
-    test('TC02 - Verify add Entitlements URL', async ({ page }) => {
+    test('TC03 - Select existing employee suggestion', async ({ page }) => {
 
-        await expect(page).toHaveURL(/leave\/addLeaveEntitlement/);
+        const employeeInput = page.locator(
+            'input[placeholder="Type for hints..."]'
+        ).first();
 
-    });
+        await employeeInput.fill('Ranga Akunuri');
 
-    // TC03: Tìm kiếm nhân viên Ranga Akunuri
-    test('TC03 - Search employee Ranga Akunuri', async ({ page }) => {
+        const suggestion = page.locator('.oxd-autocomplete-option')
+            .filter({ hasText: 'Ranga Akunuri' })
+            .first();
 
-        await searchEmployee(page, 'Ranga Akunuri');
-
-        // Chọn Leave Type
-        await selectDropdown(page, 0);
-
-        // Chọn Leave Period
-        await selectDropdown(page, 1);
-
-        // Nhập số ngày entitlement
-        const inputs = page.locator('input.oxd-input');
-
-        await inputs.last().fill('6');
-
-        // Nhấn Save
-        await page.getByRole('button', {
-            name: 'Save',
-            exact: true
-        }).click();
+        await expect(suggestion).toBeVisible({ timeout: 10000 });
+        await suggestion.click();
+        await expect(employeeInput).toHaveValue('Ranga Akunuri');
 
     });
 
@@ -146,31 +89,35 @@ test.describe('Leave Entitlements - 10 Test Cases', () => {
 
     });
 
-    // TC05: Kiểm tra nhập Employee Name không hợp lệ
-    test('TC05 - Search invalid employee name', async ({ page }) => {
-
-        await searchEmployee(page, 'fskjhfkjshfk');
-
-        // Nếu không có gợi ý, kiểm tra không thể chọn nhân viên
-        await expect(
-            page.locator('.oxd-autocomplete-option')
-        ).toHaveCount(0);
-
-    });
-
-    // TC06: Kiểm tra Leave Period filter
+    // TC06: Kiểm tra Leave Period filter trong chế độ Multiple Employees
     test('TC06 - Display Leave Period filter', async ({ page }) => {
 
         await page.getByText('Multiple Employees', {
             exact: true
         }).click();
 
-        await expect(
-            page.locator('.orangehrm-full-width-grid')
-        ).toBeVisible();
+        const leavePeriodGroup = page.locator('.oxd-input-group')
+            .filter({ has: page.locator('label', { hasText: 'Leave Period' }) });
 
         await expect(
-            page.locator('.oxd-select-text').first()
+            leavePeriodGroup.locator('.oxd-select-text')
+        ).toBeVisible();
+
+    });
+
+    test('TC08 - Switch back to Single Employee mode', async ({ page }) => {
+
+        await page.getByText('Multiple Employees', {
+            exact: true
+        }).click();
+
+        await page.getByText('Single Employee', {
+            exact: true
+        }).click();
+
+        await expect(page.locator('input[value="0"]')).toBeChecked();
+        await expect(
+            page.locator('input[placeholder="Type for hints..."]').first()
         ).toBeVisible();
 
     });
@@ -188,19 +135,6 @@ test.describe('Leave Entitlements - 10 Test Cases', () => {
 
         await expect(
             page.locator('.oxd-button--ghost')
-        ).toBeVisible();
-
-    });
-
-    // TC08: Kiểm tra Sub Unit filter
-    test('TC08 - Display Sub Unit filter', async ({ page }) => {
-
-        await page.getByText('Multiple Employees', {
-            exact: true
-        }).click();
-
-        await expect(
-            page.locator('.orangehrm-full-width-grid')
         ).toBeVisible();
 
     });

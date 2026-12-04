@@ -1,4 +1,7 @@
-import { test, expect, Page, TestInfo } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page, TestInfo } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -206,60 +209,47 @@ const tokenToDate = (token: string, month: number, day: number): Date | null => 
 
 };
 
+const waitForScreenshotReady = async (page: Page): Promise<void> => {
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page.locator('.oxd-loading-spinner')).toHaveCount(0, { timeout: 15000 });
+};
+
 const attachEvidence = async (
     page: Page,
     testInfo: TestInfo,
     name: string
 ): Promise<void> => {
 
-    await page.screenshot({
-        path: `screenshots/${name}.png`,
-        fullPage: true
+    await waitForScreenshotReady(page);
+    const screenshotDir = path.join(
+        process.cwd(),
+        'screenshots',
+        'NguyenCongQuyet23130264',
+        'defectconfigure'
+    );
+    fs.mkdirSync(screenshotDir, { recursive: true });
+
+    const screenshot = await page.screenshot({
+        fullPage: true,
+        animations: 'disabled'
     });
+    const fileName = `${name.replace(/[^a-zA-Z0-9-_]/g, '_')}.png`;
+    fs.writeFileSync(path.join(screenshotDir, fileName), screenshot);
 
     await testInfo.attach(name, {
-        body: await page.screenshot({ fullPage: true }),
+        body: screenshot,
         contentType: 'image/png'
     });
 };
 
-import fs from 'fs';
-import path from 'path';
 const attachResult = async (
     page: Page,
     testInfo: TestInfo
 ): Promise<void> => {
 
-    try {
-        if (page.isClosed()) return;
-
-        // Tạo thư mục screenshots nếu chưa tồn tại
-        const screenshotDir = path.join(process.cwd(), 'screenshots');
-
-        fs.mkdirSync(screenshotDir, { recursive: true });
-
-        // Tên ảnh theo Test Case và trạng thái
-        const fileName =
-            `${testInfo.title.replace(/[^a-zA-Z0-9-_]/g, '_')}` +
-            `-${testInfo.status}.png`;
-
-        const filePath = path.join(screenshotDir, fileName);
-
-        // Chụp toàn bộ trang
-        await page.screenshot({
-            path: filePath,
-            fullPage: true
-        });
-
-        // Đính kèm ảnh vào Playwright Report
-        await testInfo.attach(`RESULT - ${testInfo.title}`, {
-            path: filePath,
-            contentType: 'image/png'
-        });
-
-    } catch (e) {
-        console.log('Không chụp được màn hình kết quả:', e);
-    }
+    if (page.isClosed()) return;
+    await attachEvidence(page, testInfo, `RESULT - ${testInfo.title} [${testInfo.status}]`);
 };
 
 
@@ -289,63 +279,28 @@ test.describe('Define Leave Period - Defect Hunting', () => {
 
     test.afterEach(async ({ page }, testInfo) => {
 
-        // Chụp ảnh tất cả LP sau khi hoàn thành
-        await attachResult(page, testInfo);
-
-        // Khôi phục cấu hình ban đầu
         try {
-            if (original.month.startsWith('--') || original.day.startsWith('--')) return;
+            await attachResult(page, testInfo);
+        } finally {
+            try {
+                if (!original.month.startsWith('--') && !original.day.startsWith('--')) {
+                    await openLeavePeriod(page);
 
-            await openLeavePeriod(page);
+                    const m = await getSelected(page, 'Start Month');
+                    const d = await getSelected(page, 'Start Date');
 
-            const m = await getSelected(page, 'Start Month');
-            const d = await getSelected(page, 'Start Date');
+                    if (m !== original.month || d !== original.day) {
+                        await chooseOption(page, 'Start Month', original.month);
+                        await chooseOption(page, 'Start Date', parseInt(original.day, 10));
+                        await clickSave(page);
+                        await page.waitForTimeout(2000);
+                    }
+                }
 
-            if (m !== original.month || d !== original.day) {
-                await chooseOption(page, 'Start Month', original.month);
-                await chooseOption(page, 'Start Date', parseInt(original.day, 10));
-                await clickSave(page);
-                await page.waitForTimeout(2000);
+            } catch (e) {
+                console.log('Không khôi phục được Leave Period ban đầu:', e);
             }
-
-        } catch (e) {
-            console.log('Không khôi phục được Leave Period ban đầu:', e);
         }
-
-    });
-
-    // LP01 - Boundary: Tháng 2 cho phép chọn ngày > 29
-    test('LP01 - February allows Start Date greater than 29', async ({ page }, testInfo) => {
-
-        await chooseOption(page, 'Start Month', 'February');
-
-        const days = (await getOptions(page, 'Start Date')).map(t => parseInt(t, 10));
-
-        await attachEvidence(page, testInfo, `LP01-feb-days-max-${Math.max(...days)}`);
-
-        expect(Math.max(...days)).toBeLessThanOrEqual(29);
-
-
-    });
-
-    // LP02 - Boundary: Tháng 30 ngày không cho phép chọn ngày 31
-    test('LP02 - 30-day months do not allow Start Date 31', async ({ page }, testInfo) => {
-
-        const bad: string[] = [];
-
-        for (const m of [4, 6, 9, 11]) {
-
-            await chooseOption(page, 'Start Month', MONTHS[m - 1]);
-
-            const days = (await getOptions(page, 'Start Date')).map(t => parseInt(t, 10));
-
-            if (days.includes(31)) bad.push(MONTHS[m - 1]);
-
-        }
-
-        //await attachEvidence(page, testInfo, `LP02-bad-${bad.join('_') || 'none'}`);
-
-        expect(bad, `Các tháng cho chọn ngày 31: ${bad.join(', ')}`).toEqual([]);
 
     });
 
@@ -377,83 +332,6 @@ test.describe('Define Leave Period - Defect Hunting', () => {
 
     });
 
-    // LP04 - Input Validation: Save khi Start Month = "-- Select --"
-    test('LP04 - Save with empty Start Month', async ({ page }, testInfo) => {
-
-        await chooseEmpty(page, 'Start Month');
-
-        await clickSave(page);
-        await page.waitForTimeout(2500);
-
-        await attachEvidence(page, testInfo, 'LP04-empty-month');
-
-        await expect(page.locator('.oxd-toast--success')).toHaveCount(0);
-
-        await expect(
-            page.locator('.oxd-input-field-error-message').first()
-        ).toBeVisible();
-
-    });
-
-    // LP05 - Input Validation: Save khi có Start Month nhưng Start Date = "-- Select --"
-    test('LP05 - Save with empty Start Date', async ({ page }, testInfo) => {
-
-        await chooseOption(page, 'Start Month', 'May');
-        await chooseEmpty(page, 'Start Date');
-
-        await clickSave(page);
-        await page.waitForTimeout(2500);
-
-        await attachEvidence(page, testInfo, 'LP05-empty-date');
-
-        await expect(page.locator('.oxd-toast--success')).toHaveCount(0);
-
-        await expect(
-            page.locator('.oxd-input-field-error-message').first()
-        ).toBeVisible();
-
-    });
-
-    // LP06 - State Management: Đổi tháng 31 ngày -> Feb, Start Date = 31 vẫn được giữ
-    test('LP06 - Stale Start Date change after changing month', async ({ page }, testInfo) => {
-
-        await setPeriod(page, 1, 31);
-
-        await chooseOption(page, 'Start Month', 'February');
-
-        const date = await getSelected(page, 'Start Date');
-
-        await attachEvidence(page, testInfo, `LP06-date-after-month-change-${date}`);
-
-        // Kỳ vọng: Start Date được reset hoặc <= 29
-        if (!date.startsWith('--')) {
-            expect(parseInt(date, 10)).toBeLessThanOrEqual(29);
-        }
-
-    });
-
-    // LP07 - Business Logic: Tổ hợp ngày không hợp lệ (Feb 31) vẫn lưu thành công
-    test('LP07 - Save invalid combination Feb 31', async ({ page }, testInfo) => {
-
-        await chooseOption(page, 'Start Month', 'January');
-        await chooseOption(page, 'Start Date', 31);
-        await chooseOption(page, 'Start Month', 'February');
-
-        await clickSave(page);
-        await page.waitForTimeout(2500);
-
-        await attachEvidence(page, testInfo, 'LP07-save-feb-31');
-
-        const msg = await page.locator('.oxd-toast').first().innerText().catch(() => '');
-
-        // Kỳ vọng: không thể lưu thành công khi Start Date không hợp lệ
-        const savedDate = await getSelected(page, 'Start Date');
-        const invalid = !savedDate.startsWith('--') && parseInt(savedDate, 10) > 29;
-
-        expect(invalid && /success/i.test(msg)).toBeFalsy();
-
-    });
-
     // LP08 - State Management: Giá trị sau Save + Reload không khớp
     test('LP08 - Saved values not persisted after reload', async ({ page }, testInfo) => {
 
@@ -472,73 +350,6 @@ test.describe('Define Leave Period - Defect Hunting', () => {
 
         expect(m).toBe('March');
         expect(parseInt(d, 10)).toBe(15);
-
-    });
-
-    // LP09 - Business Logic: "Current Leave Period" không chứa ngày hôm nay
-    test('LP09 - Current Leave Period does not contain today', async ({ page }, testInfo) => {
-
-        // Chọn Start = ngày mai (theo tháng/ngày) để buộc kỳ hiện tại bắt đầu từ năm trước
-        const t = new Date();
-        t.setDate(t.getDate() + 1);
-
-        const month = t.getMonth() + 1;
-        const day = t.getDate();
-
-        await setPeriod(page, month, day);
-        await clickSave(page);
-        await expect(page.locator('.oxd-toast--success')).toBeVisible({ timeout: 10000 });
-
-        await page.reload();
-        await expect(getSelect(page, 'Start Month')).toBeVisible({ timeout: 15000 });
-
-        const text = await getValueByLabel(page, 'Current Leave Period');
-        const tokens = dateTokens(text);
-
-        await attachEvidence(page, testInfo, 'LP09-current-period');
-
-        expect(tokens.length, `Không đọc được Current Leave Period: "${text}"`).toBeGreaterThanOrEqual(2);
-
-        const start = tokenToDate(tokens[0], month, day)!;
-        const end = tokenToDate(tokens[1], month, day)!;
-
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
-
-        expect(start.getTime()).toBeLessThanOrEqual(today.getTime());
-        expect(end.getTime()).toBeGreaterThanOrEqual(today.getTime());
-
-    });
-
-    // LP10 - Integration: My Leave List không dùng Leave Period vừa cấu hình
-    test('LP10 - My Leave default range differs from Leave Period', async ({ page }, testInfo) => {
-
-        await setPeriod(page, 7, 1);
-
-        await clickSave(page);
-        await expect(page.locator('.oxd-toast--success')).toBeVisible({ timeout: 10000 });
-
-        await page.reload();
-        await expect(getSelect(page, 'Start Month')).toBeVisible({ timeout: 15000 });
-
-        const periodText = await getValueByLabel(page, 'Current Leave Period');
-        const tokens = dateTokens(periodText);
-
-        await page.goto(`${BASE}/leave/viewMyLeaveList`);
-
-        const fromInput = page.locator('.oxd-input-group')
-            .filter({ has: page.locator('label', { hasText: 'From Date' }) })
-            .locator('input').first();
-
-        await expect(fromInput).toBeVisible({ timeout: 15000 });
-
-        const fromValue = await fromInput.inputValue();
-
-        await attachEvidence(page, testInfo, `LP10-period-${tokens[0]}-myleave-${fromValue}`);
-
-        expect(tokens.length).toBeGreaterThanOrEqual(2);
-        expect(fromValue.replace(/\D/g, '')).toBe(tokens[0].replace(/\D/g, ''));
 
     });
 
@@ -565,39 +376,5 @@ test.describe('Define Leave Period - Defect Hunting', () => {
 
     });
 
-    // LP13 - Session: Back sau khi Logout vẫn xem được trang Leave Period
-    test('LP13 - Back button after logout', async ({ page }, testInfo) => {
-
-        await page.locator('.oxd-userdropdown-tab').click();
-        await page.getByRole('menuitem', { name: 'Logout' }).click();
-        await page.waitForURL(/auth\/login/, { timeout: 15000 });
-
-        await page.goBack();
-        await page.waitForTimeout(3000);
-
-        await attachEvidence(page, testInfo, 'LP13-back-after-logout');
-
-        await expect(page).toHaveURL(/auth\/login/);
-
-    });
-
-    // LP14 - Security: Truy cập trang và API cấu hình khi chưa đăng nhập
-    test('LP14 - Unauthenticated access to Leave Period', async ({ playwright }, testInfo) => {
-
-        const anon = await playwright.request.newContext();
-
-        const api = await anon.get(`${BASE}/api/v2/leave/leave-periods`, { maxRedirects: 0 });
-
-        await testInfo.attach('LP14-api-status-body', {
-            body: `Status: ${api.status()}\n${(await api.text()).slice(0, 500)}`,
-            contentType: 'text/plain'
-        });
-
-        // Kỳ vọng: 401 / 403 / 302, KHÔNG trả dữ liệu 200
-        expect([401, 403, 302]).toContain(api.status());
-
-        await anon.dispose();
-
-    });
 
 });

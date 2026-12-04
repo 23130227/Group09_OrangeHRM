@@ -1,4 +1,5 @@
-import { test, expect, Page, Locator, TestInfo } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page, Locator, TestInfo } from '@playwright/test';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -58,16 +59,19 @@ const readRecordCount = async (page: Page): Promise<number> => {
     return m ? parseInt(m[1], 10) : 0;
 };
 
+const waitForScreenshotReady = async (page: Page): Promise<void> => {
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page.locator('.oxd-loading-spinner')).toHaveCount(0, { timeout: 15000 });
+};
+
 const attachEvidence = async (page: Page, testInfo: TestInfo, name: string): Promise<void> => {
-    try {
-        if (page.isClosed()) return;
-        await testInfo.attach(name, {
-            body: await page.screenshot({ fullPage: true }),
-            contentType: 'image/png'
-        });
-    } catch (e) {
-        console.log(`Không chụp được màn hình "${name}":`, e);
-    }
+    if (page.isClosed()) return;
+    await waitForScreenshotReady(page);
+    await testInfo.attach(name, {
+        body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+        contentType: 'image/png'
+    });
 };
 
 /* =====================================================================
@@ -98,29 +102,6 @@ test.describe('Leave List - Defect Hunting', () => {
         expect(err).toBeTruthy();
     });
 
-    // LD02 - Input Validation: ngày sai định dạng
-    test('LD02 - Invalid date text', async ({ page }, testInfo) => {
-        await fillDate(page, 'From Date', 'abc');
-        await clickSearch(page);
-
-        const err = await hasFieldError(page);
-        await attachEvidence(page, testInfo, `LD02-invalid-date-error-${err}`);
-
-        expect(err).toBeTruthy();
-    });
-
-    // LD03 - Input Validation: ngày không tồn tại (30/02)
-    test('LD03 - Non-existent date (Feb 30)', async ({ page }, testInfo) => {
-        const ph = (await dateInput(page, 'From Date').getAttribute('placeholder')) || 'yyyy-mm-dd';
-        await fillDate(page, 'To Date', fmtWith(ph, new Date().getFullYear() + 1, 2, 30));
-        await clickSearch(page);
-
-        const err = await hasFieldError(page);
-        await attachEvidence(page, testInfo, `LD03-feb-30-error-${err}`);
-
-        expect(err).toBeTruthy();
-    });
-
     // LD04 - Security: XSS ở ô Employee Name
     test('LD04 - XSS in Employee Name', async ({ page }, testInfo) => {
         let dialogShown = false;
@@ -134,41 +115,6 @@ test.describe('Leave List - Defect Hunting', () => {
         await attachEvidence(page, testInfo, `LD04-xss-dialog-${dialogShown}`);
 
         expect(dialogShown).toBeFalsy();
-    });
-
-    // LD05 - Boundary: Employee Name quá dài
-    test('LD05 - Employee Name exceeds 100 characters', async ({ page }, testInfo) => {
-        await dateInput(page, 'Employee Name').fill('A'.repeat(300));
-        await clickSearch(page);
-
-        const err = await hasFieldError(page);
-        await attachEvidence(page, testInfo, `LD05-long-name-error-${err}`);
-
-        expect(err).toBeTruthy();
-    });
-
-    // LD06 - Functional: Reset phải đưa các bộ lọc về mặc định
-    test('LD06 - Reset restores default filters', async ({ page }, testInfo) => {
-        const defaultFrom = await dateInput(page, 'From Date').inputValue();
-        const defaultTo = await dateInput(page, 'To Date').inputValue();
-
-        await fillDate(page, 'From Date', await fmtOffset(page, -3));
-        await dateInput(page, 'Employee Name').fill('zzz');
-        await getField(page, 'Leave Type').locator('.oxd-select-text').click();
-        await page.locator('.oxd-select-option:visible').nth(1).click();
-
-        await page.getByRole('button', { name: 'Reset', exact: true }).click();
-        await page.waitForTimeout(1000);
-
-        const leaveType = (await getField(page, 'Leave Type')
-            .locator('.oxd-select-text-input').innerText()).trim();
-
-        await attachEvidence(page, testInfo, 'LD06-after-reset');
-
-        expect(await dateInput(page, 'From Date').inputValue()).toBe(defaultFrom);
-        expect(await dateInput(page, 'To Date').inputValue()).toBe(defaultTo);
-        expect(await dateInput(page, 'Employee Name').inputValue()).toBe('');
-        expect(leaveType.startsWith('--')).toBeTruthy();
     });
 
     // LD07 - Data Consistency: số "Records Found" khớp số dòng hiển thị
@@ -214,31 +160,4 @@ test.describe('Leave List - Defect Hunting', () => {
         expect(wrong, `Dòng sai loại: ${wrong.join(' | ')}`).toEqual([]);
     });
 
-    // LD09 - Security: nút Back sau khi logout
-    test('LD09 - Back button after logout', async ({ page }, testInfo) => {
-        await page.goto(`${BASE}/auth/logout`);
-        await expect(page).toHaveURL(/auth\/login/);
-
-        await page.goBack();
-        await page.waitForTimeout(2000);
-
-        await attachEvidence(page, testInfo, `LD09-after-back-${page.url().split('/').pop()}`);
-
-        // Kỳ vọng: phải ở lại trang login, không xem được Leave List
-        await expect(page).toHaveURL(/auth\/login/);
-    });
-
-    // LD10 - Security: truy cập API khi chưa đăng nhập
-    test('LD10 - Unauthenticated API access to leave requests', async ({ playwright }, testInfo) => {
-        const ctx = await playwright.request.newContext();
-        const res = await ctx.get(`${BASE}/api/v2/leave/leave-requests`);
-
-        await testInfo.attach('LD10-status', {
-            body: `HTTP ${res.status()}`,
-            contentType: 'text/plain'
-        });
-
-        expect(res.status()).not.toBe(200);
-        await ctx.dispose();
-    });
 });

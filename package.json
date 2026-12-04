@@ -37,7 +37,7 @@
   },
   "homepage": "https://github.com/23130227/Group09_OrangeHRM#readme",
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.6"
   }
 }

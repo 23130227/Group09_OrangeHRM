@@ -1,7 +1,16 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 const PREFIX: string = 'QA_HL_';
+const SCREENSHOT_DIR = path.join(
+    process.cwd(),
+    'screenshots',
+    'NguyenCongQuyet23130264',
+    'configure'
+);
 
 const login = async (page: Page): Promise<void> => {
     await page.goto(`${BASE}/auth/login`);
@@ -105,6 +114,30 @@ const cleanupHolidays = async (page: Page): Promise<void> => {
     }
 };
 
+const saveResultScreenshot = async (page: Page, testInfo: import('@playwright/test').TestInfo): Promise<void> => {
+    if (page.isClosed()) return;
+
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page.locator('.oxd-loading-spinner')).toHaveCount(0, { timeout: 15000 });
+
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+    const title = testInfo.title.replace(/[^a-zA-Z0-9-_]/g, '_').slice(0, 120);
+    const fileName = `${title}-${testInfo.status}-${testInfo.project.name}-retry${testInfo.retry}.png`;
+    const filePath = path.join(SCREENSHOT_DIR, fileName);
+
+    await page.screenshot({
+        path: filePath,
+        fullPage: true,
+        animations: 'disabled'
+    });
+
+    await testInfo.attach(`RESULT - ${testInfo.title}`, {
+        path: filePath,
+        contentType: 'image/png'
+    });
+};
 
 test.describe('Leave - Holiday List - 10 Test Cases', () => {
 
@@ -116,8 +149,12 @@ test.describe('Leave - Holiday List - 10 Test Cases', () => {
         await openHolidayList(page);
     });
 
-    test.afterEach(async ({ page }) => {
-        if (createdData) await cleanupHolidays(page);
+    test.afterEach(async ({ page }, testInfo) => {
+        try {
+            await saveResultScreenshot(page, testInfo);
+        } finally {
+            if (createdData) await cleanupHolidays(page);
+        }
     });
 
     // HL-TC01: Mở trang Holiday List

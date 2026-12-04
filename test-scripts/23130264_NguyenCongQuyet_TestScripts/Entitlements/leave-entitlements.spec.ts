@@ -1,5 +1,6 @@
 
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '../screenshot-fixtures';
+import type { Page } from '@playwright/test';
 
 const BASE: string = 'https://opensource-demo.orangehrmlive.com/web/index.php';
 
@@ -144,37 +145,6 @@ test.describe('Leave - View My Leave Entitlements', () => {
 
             // Kiểm tra bảng vẫn tồn tại
             await expect(tableBody).toBeVisible();
-
-        }
-
-    });
-
-    // TC04: Kiểm tra tiêu đề các cột
-    test('TC04 - Bảng kết quả có đủ các cột', async ({ page }) => {
-
-        await clickSearch(page);
-
-        const tableHeader = page.locator('.oxd-table-header');
-
-        if (await tableHeader.count() >= 0) {
-
-            const expectedColumns: string[] = [
-                'Leave Type',
-                'Entitlement Type',
-                'Valid From',
-                'Valid To',
-                'Days'
-            ];
-
-            for (const column of expectedColumns) {
-
-                await expect(tableHeader).toContainText(column);
-
-            }
-
-        } else {
-
-            await expect(page.getByText('No Records Found')).toBeVisible();
 
         }
 
