@@ -1,6 +1,7 @@
 git
 # Playwright
 node_modules/
+/test-artifacts/
 /test-results/
 /playwright-report/
 /blob-report/
@@ -11,20 +12,16 @@ node_modules/
 /playwright.config.ts
 .github/
 tsconfig.json
-node_modules/
 
 # Playwright generated artifacts
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-/playwright/.auth/
 /reports/html-report/
 /reports/test-results.json
 /reports/*.txt
 /screenshots/test-results/
 /screenshots/23130227_LuuQuocPhap/
 /screenshots/NguyenCongQuyet23130264/
+/screenshots/23130179_NguyenNhutLong/
+
 # OS & Editor
 .DS_Store
 Thumbs.db
@@ -32,7 +29,6 @@ Thumbs.db
 
 *.md
 *.zip
-*.log
 *.txt
 *.pptx
 /defects/
